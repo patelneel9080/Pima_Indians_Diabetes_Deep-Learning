@@ -19,7 +19,7 @@ A Streamlit application for an educational diabetes classification project. It u
 
 ## Project overview
 
-The app's sidebar contains:
+The app in `streamlit_app.py` has these sidebar sections:
 
 - **All Project Overview** — summaries of the five workflows in `pima_indians.ipynb`.
 - **Home / Prediction** — an interactive form using the saved Pima diabetes ANN.
@@ -37,7 +37,7 @@ Run these commands from the project root. The Windows commands use the virtual e
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
 ```
 
 ### macOS or Linux
@@ -47,12 +47,23 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python -m streamlit run app.py
+python -m streamlit run streamlit_app.py
 ```
 
 Open the local URL printed by Streamlit (usually <http://localhost:8501>).
 
 `requirements.txt` contains the Streamlit app dependencies and core data-science libraries. Re-running every notebook section may require additional, task-specific packages.
+
+## Deploy on Streamlit Community Cloud
+
+This repository is ready to deploy from GitHub:
+
+1. In Streamlit Community Cloud, create a new app and select this repository.
+2. Select the `main` branch.
+3. Set **Main file path** to `streamlit_app.py`.
+4. Deploy the app.
+
+The app, `requirements.txt`, trained ANN, scaler, and dataset CSV are stored at the repository root.
 
 ## Using the predictor
 
@@ -109,7 +120,7 @@ Keep these files in the project root:
 - `scaler.pkl` — the fitted `StandardScaler` saved from the training workflow.
 - `pima-indians-diabetes.csv` — used by the app to reproduce the notebook's zero-value medians.
 
-`app.py` checks for the model and scaler and reports which artifact is missing. It will not silently create a substitute model or scaler. If the model is missing, restore the original trained `ann_diabetes_model.h5` artifact. To regenerate the scaler, follow [Re-create the scaler](#re-create-the-scaler).
+`streamlit_app.py` checks for the model and scaler and reports which artifact is missing. It will not silently create a substitute model or scaler. If the model is missing, restore the original trained `ann_diabetes_model.h5` artifact. To regenerate the scaler, follow [Re-create the scaler](#re-create-the-scaler).
 
 ## Re-create the scaler
 
@@ -139,7 +150,7 @@ The Transformer result uses a small hand-picked set and is not a general accurac
 
 ```text
 .
-├── app.py
+├── streamlit_app.py
 ├── ann_diabetes_model.h5
 ├── scaler.pkl
 ├── pima-indians-diabetes.csv
