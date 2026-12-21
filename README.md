@@ -1,79 +1,159 @@
-# Machine Learning Project Portfolio
+# Pima Indians Diabetes Prediction
 
-This workspace contains five learning projects from `pima_indians.ipynb`: an ANN diabetes predictor, OpenCV image processing, a CIFAR-10 CNN, airline passenger forecasting with an RNN, and pre-trained Transformer sentiment analysis.
+A Streamlit application for an educational diabetes classification project. It uses a saved Artificial Neural Network (ANN) and the matching saved `StandardScaler` to predict a class from eight measurements. The app also includes an overview of the five machine-learning workflows documented in the project notebook.
 
-The Streamlit app in `app.py` provides an overview of all five projects and the Pima diabetes prediction form. The other project entries are informational summaries; they are not additional prediction services.
+> **Important:** This application is for educational purposes only. Its prediction is not a medical diagnosis, and the displayed sigmoid output is not a clinically calibrated risk score. Consult a qualified healthcare professional for medical interpretation.
 
-## Run the application
+## Contents
 
-### Streamlit app
+- [Project overview](#project-overview)
+- [Run the app](#run-the-app)
+- [Using the predictor](#using-the-predictor)
+- [Dataset and preprocessing](#dataset-and-preprocessing)
+- [Model and reported evaluation](#model-and-reported-evaluation)
+- [Required artifacts](#required-artifacts)
+- [Re-create the scaler](#re-create-the-scaler)
+- [Other notebook projects](#other-notebook-projects)
+- [Repository layout](#repository-layout)
+- [Limitations](#limitations)
 
-Install dependencies and run from the project root:
+## Project overview
+
+The app's sidebar contains:
+
+- **All Project Overview** — summaries of the five workflows in `pima_indians.ipynb`.
+- **Home / Prediction** — an interactive form using the saved Pima diabetes ANN.
+- **About the Project**, **Model Information**, **How It Works**, and **Dataset Information**.
+
+Only the Pima diabetes project provides predictions in the app. The other project entries are informational summaries; their workflows are in the notebook.
+
+## Run the app
+
+Run these commands from the project root. The Windows commands use the virtual environment's Python directly, so PowerShell script activation is not required.
+
+### Windows (PowerShell)
 
 ```powershell
 py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-streamlit run app.py
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-The sidebar's **All Project Overview** page summarizes the five notebook projects. Choose **Home / Prediction** to use the Pima ANN.
+### macOS or Linux
 
-## Project summaries
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
 
-| Project | Dataset / method | Notebook-recorded result |
-|---|---|---|
-| ANN diabetes prediction | 768 Pima records; eight inputs; Dense(16, ReLU) → Dense(8, ReLU) → Dense(1, Sigmoid) | 74.68% accuracy on the stratified 154-record test split |
-| OpenCV image processing | Five flower images; resize, grayscale, 5×5 blur intermediate, Canny on grayscale, contours | Five image workflows completed; no model accuracy applies |
-| CIFAR-10 CNN | 20,000 training and 4,000 test images; two convolution/pooling blocks and dense classification head | 59.72% accuracy on the notebook test subset |
-| Airline passenger RNN | 144 monthly observations; 12-month look-back; SimpleRNN(50) | RMSE 42.06 passenger counts |
-| Transformer sentiment | 25 custom movie-review sentences; pre-trained DistilBERT pipeline | 20/20 clear positive/negative examples classified correctly; five neutral examples excluded |
+Open the local URL printed by Streamlit (usually <http://localhost:8501>).
 
-These are notebook outputs for different tasks and evaluation sets; they are not directly comparable. In particular, the Transformer result is from a small hand-picked sample, not a general accuracy estimate.
+`requirements.txt` contains the Streamlit app dependencies and core data-science libraries. Re-running every notebook section may require additional, task-specific packages.
 
-## Diabetes model and preprocessing
+## Using the predictor
 
-The diabetes app reuses `ann_diabetes_model.h5` and `scaler.pkl`, in this exact input order:
+1. Select **Home / Prediction** in the sidebar.
+2. Enter all eight measurements and choose **Predict Diabetes Risk**.
+3. Review the model's predicted class and sigmoid output.
 
-1. Pregnancies
-2. Glucose
-3. BloodPressure
-4. SkinThickness
-5. Insulin
-6. BMI
-7. DiabetesPedigreeFunction
-8. Age
+The inputs must be finite values within the ranges enforced by the form. A zero entered for Glucose, BloodPressure, SkinThickness, Insulin, or BMI is replaced with that column's median from the project CSV, matching the notebook's preprocessing.
 
-The notebook replaces zero values in Glucose, BloodPressure, SkinThickness, Insulin, and BMI with their respective dataset-column medians before splitting. It then uses a stratified 80/20 split with `random_state=42` and fits `StandardScaler` on the training features only. The app applies the same median replacement and loads that saved scaler. It does not train a model or fit a scaler at startup or for an individual prediction.
+The prediction uses the threshold in the app: sigmoid output greater than or equal to `0.5` is displayed as **Diabetes Detected**; lower output is displayed as **No Diabetes Detected**. The percentage shown is the model output, not an individualized or clinically calibrated risk estimate. The app does not provide treatment recommendations.
 
-### Generate or restore `scaler.pkl`
+## Dataset and preprocessing
 
-The scaler was not present in the original workspace. The notebook has been updated to save it after fitting:
+- **Dataset:** Pima Indians Diabetes Dataset
+- **Size:** 768 records
+- **Input features:** 8
+- **Target:** `Outcome` (`0` = no diabetes, `1` = diabetes)
+- **CSV format:** headerless, with eight features followed by `Outcome`
+
+The input feature order is part of the model contract and must not be changed:
+
+| Order | Feature | Description |
+|---:|---|---|
+| 1 | `Pregnancies` | Number of pregnancies |
+| 2 | `Glucose` | Plasma glucose concentration |
+| 3 | `BloodPressure` | Diastolic blood pressure |
+| 4 | `SkinThickness` | Triceps skinfold thickness |
+| 5 | `Insulin` | 2-hour serum insulin |
+| 6 | `BMI` | Body mass index |
+| 7 | `DiabetesPedigreeFunction` | Diabetes pedigree function |
+| 8 | `Age` | Age in years |
+
+The training notebook replaces zeros in Glucose, BloodPressure, SkinThickness, Insulin, and BMI with the corresponding dataset-column median. It then creates a stratified 80/20 train/test split using `random_state=42` and fits `StandardScaler` on the training features only. At inference, the app applies the same zero replacement and loads that saved scaler. It never fits a scaler to a user's input and does not train the ANN when the app starts.
+
+## Model and reported evaluation
+
+The saved ANN architecture is:
+
+```text
+Dense(16, ReLU) -> Dense(8, ReLU) -> Dense(1, Sigmoid)
+```
+
+- **Loss:** Binary Crossentropy
+- **Optimizer:** Adam
+- **Notebook-recorded test accuracy:** 74.68% on the 154-record stratified holdout
+
+The accuracy is reported from the notebook output; it is not a clinical performance guarantee. Do not interpret one user's sigmoid output as a probability of diagnosis.
+
+## Required artifacts
+
+Keep these files in the project root:
+
+- `ann_diabetes_model.h5` — the trained ANN used for inference.
+- `scaler.pkl` — the fitted `StandardScaler` saved from the training workflow.
+- `pima-indians-diabetes.csv` — used by the app to reproduce the notebook's zero-value medians.
+
+`app.py` checks for the model and scaler and reports which artifact is missing. It will not silently create a substitute model or scaler. If the model is missing, restore the original trained `ann_diabetes_model.h5` artifact. To regenerate the scaler, follow [Re-create the scaler](#re-create-the-scaler).
+
+## Re-create the scaler
+
+The updated `pima_indians.ipynb` saves the scaler as `scaler.pkl` in the project root:
 
 1. Open `pima_indians.ipynb` with the project root as the notebook working directory.
 2. Restart the notebook kernel.
-3. Run the first four code cells in order: imports, data loading, zero replacement, and train/test split plus scaling.
-4. The scaling cell writes `scaler.pkl` next to the notebook; it does not train the ANN.
+3. Run the first four code cells in order: imports, data loading, zero-value replacement, and train/test split plus scaling.
+4. Confirm that `scaler.pkl` was created beside the notebook.
 
-Keep the notebook's preprocessing and split parameters unchanged to reproduce the scaler associated with the saved model. If `ann_diabetes_model.h5` is missing, restore the original trained model artifact; the app does not create a replacement.
+This recreates the scaler from the notebook's preprocessing and split; it does **not** train or recreate the ANN. Keep the notebook's feature order, median replacement, and split settings unchanged so the scaler remains compatible with the saved model.
 
-The CSV is headerless. The ANN input architecture, preprocessing, split, and test accuracy are recorded in the notebook. The CNN and RNN model files are also present, but the notebook's fitted RNN MinMaxScaler is not saved.
+## Other notebook projects
 
-## Files and assets
+These are notebook results, not features of the interactive predictor. The metrics use different tasks and evaluation sets and should not be compared directly.
 
-Files needed for the Streamlit app:
+| Project | Notebook workflow | Recorded result |
+|---|---|---|
+| OpenCV image processing | Five flower images; resize, grayscale, blur intermediate, Canny edges, and contour processing | Five image workflows completed; no model accuracy applies |
+| CIFAR-10 CNN | Image classification using a convolutional neural network | 59.72% accuracy on the notebook's 4,000-image test subset |
+| Airline passenger RNN | Monthly time-series forecasting with a 12-month input window | RMSE of 42.06 passenger counts |
+| Transformer sentiment analysis | Pre-trained DistilBERT pipeline on 25 custom review sentences | 20/20 selected positive/negative examples classified correctly; five neutral examples excluded |
 
-- `app.py`
-- `README.md`
-- `requirements.txt`
-- `ann_diabetes_model.h5`
-- `scaler.pkl`
-- `pima-indians-diabetes.csv`
-- `pima_indians.ipynb`
+The Transformer result uses a small hand-picked set and is not a general accuracy estimate. The RNN's fitted `MinMaxScaler` is not included as a saved artifact.
 
-The notebook overview also documents the other project artifacts. To keep all original project assets available, include `cnn_cifar10_model.h5`, `rnn_airline_model.h5`, `images/`, and `outputs/`.
+## Repository layout
 
-## Responsible use
+```text
+.
+├── app.py
+├── ann_diabetes_model.h5
+├── scaler.pkl
+├── pima-indians-diabetes.csv
+├── pima_indians.ipynb
+├── cnn_cifar10_model.h5
+├── rnn_airline_model.h5
+├── requirements.txt
+├── images/
+└── outputs/
+```
 
-The diabetes prediction is for educational demonstration only. Its class and sigmoid output are not a medical diagnosis or a clinically calibrated risk score. Consult a qualified healthcare professional for medical interpretation. No treatment recommendations are provided.
+## Limitations
+
+- The model reflects its training data and evaluation setup; performance on other populations or settings is not established by this project.
+- A model prediction cannot diagnose diabetes or replace professional medical assessment.
+- The displayed sigmoid output is not clinically calibrated.
+- Only the diabetes ANN is available for interactive prediction in the Streamlit app.
